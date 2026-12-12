@@ -1,6 +1,6 @@
 # --------------------------------------------------------------------
 # !\file testing.mk
-# !\brief Build each test translation unit as a separate program.
+# !\brief Build native test programs and run the system test suite for each selected unit.
 # Copyright (c) 2026. Colin J.D. Stewart. All rights reserved
 # --------------------------------------------------------------------
 _test_root := $(_ms.$u.dir)$(or $(_ms.$u.TEST_DIR),tst)
@@ -39,3 +39,20 @@ $(eval $(call _ms_test,$1,$(_ms_binary)))
 endef
 $(foreach obj,$(_test_objects),$(call _ms_register_test,$(obj)))
 _ms_tests := $(_ms_tests) $(_test_objects)
+
+# One entry point owns the suite. Helper scripts stay private to the runner.
+_runner := $(_test_root)/sy/runner
+_runner := $(firstword $(wildcard $(_runner) $(if $(filter windows,$(_ms_platform)),$(_runner).exe)))
+_runner := $(filter-out $(addprefix $(_ms.$u.dir),$(_ms.$u.TEST_EXCLUDE)),$(_runner))
+ifneq ($(_runner),)
+_system_test := $(_out)/tests/system.run
+.PHONY: $(_system_test)
+$(_system_test): private export MAKESHIFT_TEST_EXE := $(if $(_ms.$u.exe),$(CURDIR)/$(_ms.$u.exe))
+$(_system_test): private _ms_args := $(_ms.$u.TEST_ARGS)
+$(_system_test): $(_runner) $(_ms.$u.products) | _ms_prepare_$u
+	@printf '  System   %s\n' '$<'
+	@test -f '$<' && test -x '$<' || { echo "System test runner must be executable: $<" >&2; exit 1; }
+	@./$< $(_ms_args)
+test: $(_system_test)
+_ms_tests := $(_ms_tests) $(_runner)
+endif

@@ -73,7 +73,26 @@ if make app PACKAGE_base_REQUIRES=missing > "$tmp/log" 2>&1; then exit 1; fi
 grep -q 'app fmf base missing' "$tmp/log"
 mkdir -p packages/app/tst/ut
 cp packages/app/src/bin/main.cpp packages/app/tst/ut/test.cpp
+mkdir -p packages/app/tst/sy packages/base/tst/sy
+cat > packages/app/tst/sy/runner <<'RUNNER'
+#!/bin/sh
+set -eu
+"$MAKESHIFT_TEST_EXE"
+echo app >> app.log
+RUNNER
+cat > packages/base/tst/sy/runner <<'RUNNER'
+#!/bin/sh
+set -eu
+test -z "$MAKESHIFT_TEST_EXE"
+echo base >> base.log
+RUNNER
+chmod +x packages/app/tst/sy/runner packages/base/tst/sy/runner
+make -j4 test PACKAGE='app base'
+printf 'app\n' | cmp - app.log
+printf 'base\n' | cmp - base.log
 make -j4 app test compdb
+printf 'app\napp\n' | cmp - app.log
+printf 'base\n' | cmp - base.log
 grep -q 'packages/app/tst/ut/test.cpp' compile_commands.json
 if grep -q unrelated compile_commands.json; then exit 1; fi
 make -j4 PACKAGE='app io base fmf' install DESTDIR="$tmp/stage" PREFIX=/usr

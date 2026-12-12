@@ -62,6 +62,36 @@ PY
 fi
 make test VERBOSE=1 > "$tmp/log"
 if grep -Eq ' -c | -o ' "$tmp/log"; then exit 1; fi
+# System tests can run alone, including from a project path containing spaces.
+mkdir -p checks/sy
+cat > checks/sy/runner <<'RUNNER'
+#!/bin/sh
+set -eu
+test "$1" = --trial
+test "$MAKESHIFT_TEST_EXE" = "$PWD/$(echo build/*/gcc/release/trial/bin/trial)"
+"$MAKESHIFT_TEST_EXE"
+echo ran >> system.log
+RUNNER
+reject make test TEST_DIR=checks
+grep -q 'runner must be executable' "$tmp/log"
+chmod +x checks/sy/runner
+make -j4 test TEST_DIR=checks MODE=release
+printf 'ran\n' | cmp - system.log
+reject make test TEST_DIR=checks TEST_EXCLUDE=checks/sy/runner
+grep -q 'No C or C++ tests' "$tmp/log"
+if command -v python3 >/dev/null; then
+    printf '%s\n' '#!/usr/bin/env python3' 'import sys' 'sys.exit(0 if sys.argv[1:] == ["--trial"] else 1)' > checks/sy/runner
+    make test TEST_DIR=checks
+fi
+echo '#include <stdio.h>
+int main(void)
+{
+    puts("Native runner failed deliberately");
+    return 9;
+}' > runner.c
+cc runner.c -o checks/sy/runner
+reject make test TEST_DIR=checks
+grep -q 'Native runner failed deliberately' "$tmp/log"
 echo 'int main(){return 3;}' > tst/bad.c
 reject make test
 reject make test TEST_DIR=missing

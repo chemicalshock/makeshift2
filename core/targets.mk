@@ -46,7 +46,7 @@ $(foreach u,$(_ms_active),$(eval include $(_makeshift_dir)modules/compiler.mk)$(
 ifneq ($(filter test,$(MAKECMDGOALS)),)
 ifeq ($(strip $(_ms_tests)),)
 test:
-	@echo 'No C or C++ tests found. Set TEST_DIR to select a test directory.' >&2
+	@echo 'No C or C++ tests or system test runners found. Set TEST_DIR to select a test directory.' >&2
 	@exit 1
 endif
 endif

@@ -104,6 +104,32 @@ Each `.c` or `.cpp` under `tst/` becomes a separate executable in the unit's `te
 
 Set `TEST_DIR` to change the source directory. Use `TEST_EXCLUDE` for unit-relative Make patterns such as `tst/helpers/%`, `TEST_CPPFLAGS` for test compilation, `TEST_LDLIBS` for test linking and `TEST_ARGS` for runtime arguments.
 
+### System tests
+
+Place one executable at `tst/sy/runner` in the project or package. With a custom `TEST_DIR`, use
+`$(TEST_DIR)/sy/runner`. On Windows, Makeshift also looks for `runner.exe`. The runner can be
+a compiled program or a script with a shebang. For example, save this as `tst/sy/runner` for
+a CLI project that supports `--help` and has Python 3 available.
+
+```python
+#!/usr/bin/env python3
+import os
+import subprocess
+
+subprocess.run([os.environ["MAKESHIFT_TEST_EXE"], "--help"], check=True)
+```
+
+On POSIX systems run `chmod +x tst/sy/runner` from the directory containing `tst/`.
+For shell scripts use `#!/bin/sh`. The runner chooses which helpers to invoke.
+
+Run `make test` from the project root. Makeshift builds the selected unit's enabled products
+before starting its runner from the project root. It passes `TEST_ARGS` and sets
+`MAKESHIFT_TEST_EXE` to the absolute path of that unit's executable, or an empty string
+for a library-only unit. A system suite can run on its own or alongside C and C++ tests.
+A non-executable runner or a nonzero exit fails the target. `TEST_EXCLUDE` applies to the runner too.
+
+### Compilation database
+
 `make compdb` writes `compile_commands.json` in the root without compiling products. It includes the selected units and their requirements. Run it alongside `test` for test commands. Regenerate after changing flags, packages or source files. The database includes working directories and compiler arguments, so keep it out of Git.
 
 ## Build hooks

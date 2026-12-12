@@ -27,7 +27,16 @@ echo '#include <lib/value.h>
 int value(void){return VALUE;}' > src/lib/value.c
 echo 'extern "C" int value(); int main(){return value()!=42;}' > src/bin/main.cpp
 cp src/bin/main.cpp tst/check.cpp
-make -j2 all test compdb
+mkdir -p tst/sy
+echo '#include <stdio.h>
+int main(void)
+{
+    puts("Native system runner passed");
+    return 0;
+}' > runner.c
+gcc runner.c -o tst/sy/runner.exe
+make -j2 all test compdb > "$tmp/build.log"
+grep -q 'Native system runner passed' "$tmp/build.log"
 out=build/windows-$(uname -m)/gcc/debug/fixture
 "$out/bin/fixture.exe"
 [ -s "$out/lib/libfixture.dll" ]
