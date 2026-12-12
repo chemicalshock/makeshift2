@@ -6,7 +6,7 @@ Migrate one repository on a branch. Keep v1 installed while you compare its outp
 2. [Install Makeshift2](INSTALL.md) and run `makeshift init` in the project root. It preserves existing makefiles. Keep their custom settings and replace the old framework include with the v2 include shown below. To get a generated bootstrap guard, initialise an empty scratch directory and copy the guard into the project makefile.
 3. Declare dependencies with `makeshift +dep name --path ../name`. It can detect Git origins. Use `--local` for directories that must stay path-only. Supply those directories on every build machine.
 4. Run `makeshift deps list`, `makeshift deps` and `makeshift deps check`. Review destinations before retiring old links. An existing correct unmanaged link stays unmanaged. Once the new mapping works, remove only the old link entries from Git using `git rm --cached -- dep/name`. Leave source checkouts in place.
-5. Review and commit `.deps`, `.deps.lock` for Git dependencies, the makefiles and ignore rules. Ignore `dep/`, `build/`, `.deps.local`, `compile_commands.json` and any custom output directory. Review the [vendored bootstrap procedure](INSTALL.md#build-without-an-installed-command) for clean CI machines.
+5. Review and commit `.deps`, `.deps.lock` for Git dependencies, the makefiles and ignore rules. Ignore `dep/`, `build/`, `bld/`, `packages/*/bld/`, `.deps.local`, `compile_commands.json` and any custom output directory. Review the [vendored bootstrap procedure](INSTALL.md#build-without-an-installed-command) for clean CI machines.
 6. Compare debug and release products, run `make test` and test a clean clone with `make DEPS_FROZEN=1`. Only add `DEPS_ALLOW_LOCAL=1` when you supply all path-only dependencies externally.
 
 ## Common changes

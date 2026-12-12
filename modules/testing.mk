@@ -33,7 +33,7 @@ $2.run: $2
 test: $2.run
 endef
 define _ms_register_test
-$(eval _ms_binary := $(patsubst $(_out)/tests/obj/%.o,$(_out)/tests/bin/%$(_ms_exe_ext),$1))
+$(eval _ms_binary := $(patsubst $(_work)/tests/obj/%.o,$(_work)/tests/bin/%.test$(_ms_exe_ext),$1))
 $(eval _ms_test_command := $$(call _ms_driver,$(_lib) $(basename $1)) $$(_base_link_flags) $$(foreach d,$$(_dynamic),$$(call _ms_test_path,$$d)) -o $(_ms_binary) $1 $(_archived) $(_libraries) $$(_ms.$u.TEST_LDLIBS) $$(_libs))
 $(eval $(call _ms_test,$1,$(_ms_binary)))
 endef
@@ -45,7 +45,7 @@ _runner := $(_test_root)/sy/runner
 _runner := $(firstword $(wildcard $(_runner) $(if $(filter windows,$(_ms_platform)),$(_runner).exe)))
 _runner := $(filter-out $(addprefix $(_ms.$u.dir),$(_ms.$u.TEST_EXCLUDE)),$(_runner))
 ifneq ($(_runner),)
-_system_test := $(_out)/tests/system.run
+_system_test := $(_work)/tests/system.run
 .PHONY: $(_system_test)
 $(_system_test): private export MAKESHIFT_TEST_EXE := $(if $(_ms.$u.exe),$(CURDIR)/$(_ms.$u.exe))
 $(_system_test): private _ms_args := $(_ms.$u.TEST_ARGS)

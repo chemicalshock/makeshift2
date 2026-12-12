@@ -4,6 +4,30 @@
 # Copyright (c) 2026. Colin J.D. Stewart. All rights reserved
 # --------------------------------------------------------------------
 
+# Keep ownership records when upgrading an existing checkout. Move only known files.
+migrate_dependency_state() (
+    [ ! -L build ] && [ ! -L build/deps ] || fail 'Linked legacy state directory'
+    [ ! -L bld ] && [ ! -L bld/deps ] || fail 'Linked state directory'
+    for entry in links.state resolved.paths; do
+        old=build/deps/$entry
+        new=bld/deps/$entry
+        [ ! -L "$old" ] && [ ! -L "$new" ] || fail "Linked dependency state $entry"
+        [ -f "$old" ] || continue
+        [ ! -e "$new" ] || fail "Conflicting dependency state at $old and $new"
+    done
+    moved=no
+    for entry in links.state resolved.paths; do
+        if [ -f "build/deps/$entry" ]; then
+            mkdir -p bld/deps
+            mv "build/deps/$entry" "bld/deps/$entry"
+            moved=yes
+        fi
+    done
+    if [ "$moved" = yes ]; then
+        rmdir build/deps 2>/dev/null || :
+    fi
+)
+
 # Inspect the link object itself, including dangling links.
 owned_link() (
     type=$1 destination=$2 target=$3 operation=${4:-check}
@@ -37,7 +61,7 @@ clean_project() {
     : > "$work/remove"
     while IFS="$tab" read -r kind link source; do
         case "$link" in
-            */../*|*/./*|*/.git/*|"$work"/*|"$project/build/deps/"*|"$project"|/|*'|'*)
+            */../*|*/./*|*/.git/*|"$work"/*|"$project/build/deps/"*|"$project/bld/deps/"*|"$project"|/|*'|'*)
                 fail "Unsafe destination $link" ;;
         esac
         [ "$(absolute "$link" destination)" = "$link" ] || fail "Unexpected parent for $link"

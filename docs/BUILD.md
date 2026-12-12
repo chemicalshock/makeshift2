@@ -71,21 +71,34 @@ PACKAGE_viewer_REQUIRES := fmf
 
 ## Output layout
 
-Products go under `BUILD_DIR/<platform>-<arch>/<toolchain>/<mode>/<project-or-package>/`. Set `BUILD_DIR := bld` to change the output root. Dependency state stays under `build/deps/`.
+Only executables and libraries go under `BUILD_DIR/<platform>-<arch>/<toolchain>/<mode>/<project-or-package>/`.
+The default product directory is `build/`. Each package keeps its intermediate files in
+`packages/<name>/bld/<platform>-<arch>/<toolchain>/<mode>/`. A project without packages uses
+`bld/<platform>-<arch>/<toolchain>/<mode>/.work/<project>/`. A custom `BUILD_DIR` adds
+`.outputs/<BUILD_DIR>/` before the work profile so separate builds cannot reuse stale commands.
+
+For example, building and testing a package named `fmf` produces this layout.
 
 ```text
-build/
-├── deps/
-│   ├── links.state
-│   └── resolved.paths
-└── linux-x86_64/gcc/debug/fmf/
-    ├── obj/
-    ├── pic/
-    ├── headers/
-    └── lib/
-        ├── libfmf.a
-        └── libfmf.so
+build/linux-x86_64/gcc/debug/fmf/
+├── bin/fmf
+└── lib/
+    ├── libfmf.a
+    └── libfmf.so
+packages/fmf/bld/linux-x86_64/gcc/debug/
+├── obj/
+├── pic/
+├── headers/
+└── tests/
+bld/deps/
+├── links.state
+└── resolved.paths
 ```
+
+Use `make clean` before rebuilding a profile created with the older mixed layout.
+Keep the work directory until cleanup because it records ownership of the published files.
+Dependency resolution moves existing link records from `build/deps/` to `bld/deps/`.
+Add `/bld/` and `/packages/*/bld/` to existing projects' ignore rules.
 
 Executables go in `bin/` alongside `lib/`. Object paths preserve source subdirectories. Shared libraries use separate position-independent objects. Compiler dependency files track headers, and Makeshift records compile and link commands so changes to flags or source lists trigger the affected work. Static archives are recreated when inputs change to drop removed members.
 
@@ -100,7 +113,7 @@ make compdb
 make test compdb PACKAGE=fmf
 ```
 
-Each `.c` or `.cpp` under `tst/` becomes a separate executable in the unit's `tests/bin/` tree. It links the unit's library objects and required package libraries. Give each source a main function, or use a framework that supplies one. With Shocktest declared in `.deps`, include `<shocktest/shocktest.hpp>`. Tests run from the project root. Missing tests, compilation errors and nonzero test exits fail the target.
+Each `.c` or `.cpp` under `tst/` becomes a separate executable in the unit's `tests/bin/` work tree with a `.test` suffix before any platform extension. It links the unit's library objects and required package libraries. Give each source a main function, or use a framework that supplies one. With Shocktest declared in `.deps`, include `<shocktest/shocktest.hpp>`. Tests run from the project root. Missing tests, compilation errors and nonzero test exits fail the target.
 
 Set `TEST_DIR` to change the source directory. Use `TEST_EXCLUDE` for unit-relative Make patterns such as `tst/helpers/%`, `TEST_CPPFLAGS` for test compilation, `TEST_LDLIBS` for test linking and `TEST_ARGS` for runtime arguments.
 
@@ -153,6 +166,6 @@ make package MODE=release VERSION=1.2.0
 
 `PREFIX` defaults to `/usr/local`. `DESTDIR` adds a staging directory before the absolute prefix. Set both explicitly when testing. The installer copies enabled executables to `bin/`, libraries to `lib/` and public headers to `include/<unit>/`. Use `INSTALL_HEADERS=0` to omit headers. With `PACKAGE`, only selected units are installed. Include any required shared libraries in the selection, for example `PACKAGE="viewer fmf"`.
 
-Ownership records under `build/install/` survive `make clean`. Keep them until you uninstall. Use the same project, selection, prefix and staging directory for uninstall. Unmanaged collisions, linked paths and modified installed files stop the operation. Empty directories remain in place. A subsequent install reconciles that unit's file list with its current enabled products.
+Ownership records under `bld/install/` (or `build/install/` for existing installations) survive `make clean`. Keep them until you uninstall. Use the same project, selection, prefix and staging directory for uninstall. Unmanaged collisions, linked paths and modified installed files stop the operation. Empty directories remain in place. A subsequent install reconciles that unit's file list with its current enabled products.
 
-`make package` creates a gzip-compressed tar archive under the profile's `.dist/` directory, with optional version and package names in the filename. The archive contains the same relative `bin/`, `lib/` and `include/` layout and requires `tar`. A full clean of that profile removes its archives. No system installation is needed.
+`make package` creates a gzip-compressed tar archive under the repository's `bld/<profile>/.dist/` directory, with optional version and package names in the filename. The archive contains the same relative `bin/`, `lib/` and `include/` layout and requires `tar`. A full clean of that profile removes its archives. No system installation is needed.

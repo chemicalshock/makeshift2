@@ -98,7 +98,7 @@ reject make test TEST_DIR=missing
 reject make PRE_BUILD=false
 reject make POST_BUILD=false
 make package VERSION=1.2.3
-tar -tzf build/*/gcc/debug/.dist/trial-1.2.3.tar.gz > "$tmp/members"
+tar -tzf bld/*/gcc/debug/.dist/trial-1.2.3.tar.gz > "$tmp/members"
 grep -q 'include/trial/nested/api.h' "$tmp/members"
 grep -q 'bin/trial' "$tmp/members"
 stage="$tmp/stage dir"
@@ -117,7 +117,7 @@ reject make uninstall PREFIX=/usr DESTDIR="$stage"
 [ -e "$stage/usr/bin/trial" ]
 cp src/inc/nested/api.h "$stage/usr/include/trial/nested/api.h"
 make clean
-[ ! -d build/*/gcc/debug/.dist ]
+[ ! -d bld/*/gcc/debug/.dist ]
 echo 'unavailable = path:../missing' >> .deps
 make uninstall PREFIX=/usr DESTDIR="$stage"
 [ ! -e "$stage/usr/lib/libtrial.a" ]

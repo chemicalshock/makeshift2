@@ -20,7 +20,7 @@ cd fixture
 printf '@destination = dep\nmakeshift2 = path:%s\nlib = path:../library dir\n' "$project" > .deps
 deps() { sh "$project/tools/deps/deps.sh" "$@"; }
 deps resolve
-grep -q '^junction' build/deps/links.state
+grep -q '^junction' bld/deps/links.state
 deps check
 printf 'PROJECT := fixture\nBUILD_EXE := 1\nBUILD_STATIC := 1\nBUILD_SHARED := 1\ninclude dep/makeshift2/makeshift.mk\n' > makefile
 echo '#include <lib/value.h>

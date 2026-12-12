@@ -18,6 +18,7 @@ $(if $(PACKAGES),$(call _ms_reset)$(if $(call _ms_file,$1),$(eval include $(call
 $(foreach v,$(_ms_settings),$(eval _ms.$1.$v := $$($v)))
 $(eval _ms.$1.dir := $(if $(PACKAGES),packages/$1/))
 $(eval _ms.$1.out := $(_ms_output)/$1)
+$(eval _ms.$1.work := $(if $(PACKAGES),packages/$1/bld/$(_ms_work_profile),bld/$(_ms_work_profile)/.work/$1))
 $(eval _ms.$1.requires := $$(PACKAGE_$1_REQUIRES))
 endef
 $(foreach u,$(_ms_units),$(call _ms_read,$u))

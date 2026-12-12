@@ -45,7 +45,7 @@ manifest() {
 }
 
 write_ignore() {
-    for pattern in "/$destination/" /build/ /.deps.local; do
+    for pattern in "/$destination/" /build/ /bld/ '/packages/*/bld/' /.deps.local; do
         if [ -f .gitignore ] && grep -Fxq "$pattern" .gitignore; then continue; fi
         if [ "$changed" = no ] && [ -s .gitignore ] && [ -n "$(tail -c 1 .gitignore)" ]; then
             printf '\n' >> .gitignore
@@ -57,6 +57,7 @@ write_ignore() {
 }
 
 . "$MAKESHIFT_HOME/makeshift2/tools/deps/windows.sh"
+. "$MAKESHIFT_HOME/makeshift2/tools/deps/links.sh"
 
 interactive=yes
 [ "$#" -le 1 ] || { usage >&2; exit 2; }
@@ -102,7 +103,7 @@ else
     destination=${answer%/}
 fi
 case "$destination" in
-    ''|[!a-zA-Z0-9]*|*[!a-zA-Z0-9_.-]*|build) fail 'Choose a simple dependency directory name such as dep or vendor.' ;;
+    ''|[!a-zA-Z0-9]*|*[!a-zA-Z0-9_.-]*|build|bld) fail 'Choose a simple dependency directory name such as dep or vendor.' ;;
 esac
 if [ "$create" = yes ] && [ "$interactive" = yes ]; then
     printf 'Create a makefile? [Y/n]: '
@@ -115,10 +116,11 @@ if [ "$create" = yes ] && [ "$interactive" = yes ]; then
 fi
 
 link=$destination/makeshift2
-state=build/deps/links.state
+state=bld/deps/links.state
 check_directory "$destination"
-check_directory build
-check_directory build/deps
+check_directory bld
+check_directory bld/deps
+migrate_dependency_state
 check_file "$state"
 kind=symlink
 case "$(uname -s)" in MINGW*|MSYS*) kind=junction ;; esac
@@ -140,7 +142,7 @@ else
 fi
 [ "$link/makeshift.mk" -ef "$checkout/makeshift.mk" ] || fail "Cannot verify $link."
 if [ "$created" = created ]; then
-    mkdir -p build/deps
+    mkdir -p bld/deps
     if [ ! -f "$state" ]; then
         (set -C; printf '%s\n' "$record" > "$state")
     fi

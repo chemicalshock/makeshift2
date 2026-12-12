@@ -54,7 +54,7 @@ reject makeshift deps check
 makeshift deps --offline
 makeshift deps check > "$tmp/report"
 grep -q "named.*ready.*$first" "$tmp/report"
-cp build/deps/links.state "$tmp/state"
+cp bld/deps/links.state "$tmp/state"
 commit_version two
 second=$(git -C ../upstream rev-parse HEAD)
 git -C ../upstream tag -fa moving -m changed
@@ -63,7 +63,7 @@ cmp .deps.lock "$tmp/original"
 reject makeshift deps update bad
 reject makeshift deps update named --offline
 cmp .deps.lock "$tmp/original"
-cmp build/deps/links.state "$tmp/state"
+cmp bld/deps/links.state "$tmp/state"
 make deps-update DEP=named
 grep -q "^named .*commit:$second" .deps.lock
 [ "$(grep -c "$first" .deps.lock)" -eq 4 ]
@@ -104,7 +104,7 @@ case "$(uname -s)" in
         [ -L dep/manual ]
         [ ! -L dep/named ]
         [ ! -L dep/makeshift2 ]
-        [ ! -e build/deps/links.state ]
+        [ ! -e bld/deps/links.state ]
         [ -d "$MAKESHIFT_HOME/cache/checkouts" ]
         cmp .deps.lock "$tmp/current"
         grep -q edits '../user repo/version'

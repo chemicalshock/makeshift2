@@ -19,6 +19,41 @@ check_tree() {
         case "$part" in */*) part=${part%/*} ;; *) break ;; esac
     done
 }
+# Only the work directory carries an ownership marker. Keep published products
+# separate and never recursively delete an unmarked product directory.
+products() {
+    dest=$1
+    check_tree "$dest"
+    check_tree "$dest/bin"
+    check_tree "$dest/lib"
+    record=$out/.products
+    if [ -e "$dest" ] || [ -e "$record" ] || [ -L "$record" ]; then
+        [ -f "$record" ] && [ ! -L "$record" ] && [ "$(cat "$record")" = "$dest" ] ||
+            fail "Unrecognised output directory $dest"
+    fi
+    if [ "$action" = prepare ]; then
+        if [ ! -e "$record" ]; then
+            (set -C; printf '%s\n' "$dest" > "$record")
+        fi
+        return
+    fi
+    [ -d "$dest" ] || return 0
+    unit=${dest##*/}
+    for kind in exe static shared; do
+        [ -f "$out/.$kind.inputs" ] || continue
+        case "$kind" in
+            exe) set -- "$dest/bin/$unit" "$dest/bin/$unit.exe" ;;
+            static) set -- "$dest/lib/lib$unit.a" ;;
+            shared) set -- "$dest/lib/lib$unit.so" "$dest/lib/lib$unit.dylib" "$dest/lib/lib$unit.dll" ;;
+        esac
+        for file do
+            if [ -f "$file" ] && [ ! -L "$file" ]; then
+                unlink "$file"
+            fi
+        done
+    done
+    rmdir "$dest/bin" "$dest/lib" "$dest" 2>/dev/null || :
+}
 case "$1" in
     validate)
         valid_path "$3" || exit 1
@@ -30,18 +65,29 @@ case "$1" in
             find "$dir" -type f \( -name '*.c' -o -name '*.cpp' \) -print
         done | awk '/[^A-Za-z0-9_.+\/-]/ {print "INVALID"; exit} {print}' ;;
     prepare|clean)
+        action=$1
         out=$2
         check_tree "$out"
+        if [ "$#" = 3 ]; then
+            check_tree "$3"
+            # Older versions kept both products and work under the same marker.
+            if [ -f "$3/.makeshift-output" ]; then
+                [ "$action" = clean ] || fail "Run make clean to migrate the old output directory $3"
+                sh "$0" clean "$3"
+            fi
+        fi
         marker=$out/.makeshift-output
         if [ -e "$out" ]; then
             [ -f "$marker" ] && [ ! -L "$marker" ] && [ "$(cat "$marker")" = "$out" ] ||
                 fail "Unrecognised output directory $out"
         elif [ "$1" = clean ]; then
+            if [ "$#" = 3 ]; then products "$3"; fi
             exit 0
         else
             mkdir -p "$out"
             printf '%s\n' "$out" > "$marker"
         fi
+        if [ "$#" = 3 ]; then products "$3"; fi
         if [ "$1" = clean ]; then
             sh "$(dirname "$0")/includes.sh" clean "$out"
             rm -rf "$out"

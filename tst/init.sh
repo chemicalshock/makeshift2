@@ -41,13 +41,13 @@ mkdir fracture-formats
     grep -Fxq 'include dep/makeshift2/makeshift.mk' makefile
     grep -Fxq 'makeshift2 = path:~/.makeshift/makeshift2' .deps
     [ dep/makeshift2 -ef "$MAKESHIFT_HOME/makeshift2" ]
-    [ -s build/deps/links.state ]
-    printf '/dep/\n/build/\n/.deps.local\n' | cmp - .gitignore
+    [ -s bld/deps/links.state ]
+    printf '/dep/\n/build/\n/bld/\n/packages/*/bld/\n/.deps.local\n' | cmp - .gitignore
     printf 'probe: ; @echo $(PROJECT)\n' > "$tmp/probe.mk"
     [ "$(make -s -f makefile -f "$tmp/probe.mk" probe)" = fracture-formats ]
-    cksum .deps .gitignore makefile build/deps/links.state > "$tmp/before"
+    cksum .deps .gitignore makefile bld/deps/links.state > "$tmp/before"
     makeshift init --yes
-    cksum .deps .gitignore makefile build/deps/links.state | cmp - "$tmp/before"
+    cksum .deps .gitignore makefile bld/deps/links.state | cmp - "$tmp/before"
 )
 
 mkdir existing
@@ -57,7 +57,7 @@ mkdir existing
     printf '/dep/\nkeep' > .gitignore
     makeshift init --yes
     [ "$(cat Makefile)" = keep ]
-    printf '/dep/\nkeep\n/build/\n/.deps.local\n' | cmp - .gitignore
+    printf '/dep/\nkeep\n/build/\n/bld/\n/packages/*/bld/\n/.deps.local\n' | cmp - .gitignore
     echo custom >> .deps
     expect_failure --yes
     grep -Fxq custom .deps
@@ -77,7 +77,7 @@ case "$(uname -s)" in
         mkdir -p unmanaged/dep unsafe
         ln -s "$MAKESHIFT_HOME/makeshift2" unmanaged/dep/makeshift2
         (cd unmanaged && makeshift init --yes)
-        [ ! -e unmanaged/build/deps/links.state ]
+        [ ! -e unmanaged/bld/deps/links.state ]
         ln -s "$tmp" unsafe/dep
         (cd unsafe; expect_failure --yes)
         [ ! -e "$tmp/makeshift2" ]

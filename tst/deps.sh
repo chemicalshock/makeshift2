@@ -102,15 +102,15 @@ case "$(uname -s)" in
         makeshift -dep lib --clean --yes
         [ -L dep/lib ]
         makeshift +dep lib --path '../source files'
-        printf 'symlink\t%s/dep/lib\t%s/other\n' "$(pwd -P)" "$tmp" >> build/deps/links.state
+        printf 'symlink\t%s/dep/lib\t%s/other\n' "$(pwd -P)" "$tmp" >> bld/deps/links.state
         reject -dep lib --clean --yes
         [ -L dep/lib ]
-        sed '$d' build/deps/links.state > "$tmp/state"
+        sed '$d' bld/deps/links.state > "$tmp/state"
         printf 'symlink\t%s/dep/lib\t%s/source files\n' "$(pwd -P)" "$tmp" >> "$tmp/state"
-        cp "$tmp/state" build/deps/links.state
+        cp "$tmp/state" bld/deps/links.state
         makeshift -dep lib --clean --yes
         [ ! -L dep/lib ]
         [ -f '../source files/keep' ]
-        [ "$(wc -l < build/deps/links.state)" -eq 1 ] ;;
+        [ "$(wc -l < bld/deps/links.state)" -eq 1 ] ;;
 esac
 printf 'Dependency edit tests passed.\n'

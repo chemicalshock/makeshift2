@@ -17,7 +17,10 @@ TARGET_PLATFORM ?= $(_ms_platform)
 TARGET_ARCH ?= $(_ms_machine)
 TOOLCHAIN ?= $(if $(findstring clang,$(CC) $(CXX)),clang,gcc)
 
-_ms_output := $(BUILD_DIR)/$(TARGET_PLATFORM)-$(TARGET_ARCH)/$(TOOLCHAIN)/$(MODE)
+_ms_profile_dir := $(TARGET_PLATFORM)-$(TARGET_ARCH)/$(TOOLCHAIN)/$(MODE)
+_ms_output := $(BUILD_DIR)/$(_ms_profile_dir)
+_ms_work_profile := $(if $(filter-out build,$(BUILD_DIR)),.outputs/$(BUILD_DIR)/)$(_ms_profile_dir)
+_ms_dist := bld/$(_ms_work_profile)/.dist
 _ms_tools := $(_makeshift_dir)tools
 _ms_quiet := $(if $(filter 1,$(VERBOSE)),,@)
 _ms_quote = '$(subst ','"'"',$(1))'

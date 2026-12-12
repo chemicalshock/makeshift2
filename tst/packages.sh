@@ -55,7 +55,21 @@ int main(){return read_format()+read_io()-8;}' > packages/app/src/bin/main.cpp
 echo '#error unrelated package should not be compiled' > packages/unrelated/src/lib/bad.cpp
 target=$platform-$(uname -m)
 outputs=build/$target/gcc/debug
+# Upgrade a project with an existing dependency ledger.
+mkdir -p build
+mv bld/deps build/deps
 make -j4 app
+[ -s bld/deps/links.state ]
+[ -s bld/deps/resolved.paths ]
+[ ! -e build/deps ]
+work=packages/app/bld/$target/gcc/debug
+[ -s "$work/obj/bin/main.cpp.o" ]
+[ -s "$work/obj/bin/main.cpp.o.d" ]
+[ -s "$work/.exe.inputs" ]
+[ -d "$work/headers/internal" ]
+[ -s "packages/fmf/bld/$target/gcc/debug/pic/lib/common.cpp.o" ]
+[ -s "packages/base/bld/$target/gcc/debug/.static.inputs" ]
+[ "$(find build -type f | wc -l)" -eq 4 ]
 [ ! -d "$outputs/unrelated" ]
 [ -f "$outputs/base/lib/libbase.a" ]
 [ -f "$outputs/fmf/lib/libfmf.$ext" ]
@@ -93,14 +107,21 @@ printf 'base\n' | cmp - base.log
 make -j4 app test compdb
 printf 'app\napp\n' | cmp - app.log
 printf 'base\n' | cmp - base.log
+[ -s "$work/tests/obj/ut/test.cpp.o.json" ]
+[ -x "$work/tests/bin/ut/test.cpp.test" ]
+grep -q "$work/tests/obj/ut/test.cpp.o" compile_commands.json
 grep -q 'packages/app/tst/ut/test.cpp' compile_commands.json
 if grep -q unrelated compile_commands.json; then exit 1; fi
 make -j4 PACKAGE='app io base fmf' install DESTDIR="$tmp/stage" PREFIX=/usr
 make clean PACKAGE=fmf
+[ ! -d "packages/fmf/bld/$target/gcc/debug" ]
+[ -d "packages/fmf/bld/$target/gcc/release" ]
+[ -d "$work" ]
 "$tmp/stage/usr/bin/app"
 make PACKAGE='app io base fmf' uninstall DESTDIR="$tmp/stage" PREFIX=/usr
 make clean PACKAGE=app
 [ ! -e "$app" ]
+[ ! -d "$work" ]
 [ ! -d "$outputs/fmf" ]
 [ -d "$outputs/base" ]
 [ -d dep/makeshift2 ]

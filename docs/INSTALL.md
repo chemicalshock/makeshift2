@@ -190,9 +190,9 @@ PROJECT := fracture-formats
 include dep/makeshift2/makeshift.mk
 ```
 
-The command creates a symbolic link on Linux and macOS or a junction on Windows. It records newly created links in `build/deps/links.state`. An existing link to the same installation can be reused without taking ownership. Conflicting files and links stop initialisation.
+The command creates a symbolic link on Linux and macOS or a junction on Windows. It records newly created links in `bld/deps/links.state`. An existing link to the same installation can be reused without taking ownership. Conflicting files and links stop initialisation.
 
-The command keeps existing makefiles and appends missing rules for `/dep/`, `/build/` and `/.deps.local` to `.gitignore`. A custom dependency directory replaces `dep` in the generated paths. You can rerun `makeshift init` with the generated manifest to restore the link. Additional dependency declarations are preserved. Initialisation stops if the manifest is invalid or its Makeshift2 entry conflicts with the installation.
+The command keeps existing makefiles and appends missing rules for `/dep/`, `/build/`, `/bld/`, `/packages/*/bld/` and `/.deps.local` to `.gitignore`. A custom dependency directory replaces `dep` in the generated paths. You can rerun `makeshift init` with the generated manifest to restore the link. Additional dependency declarations are preserved. Initialisation stops if the manifest is invalid or its Makeshift2 entry conflicts with the installation.
 
 Review the makefile, `.deps` and `.gitignore` before committing. A custom installation outside your home directory produces an absolute path in `.deps`, which may differ on other machines. The makefile includes the framework immediately. Follow the [build guide](BUILD.md) to configure libraries, executables and packages.
 
@@ -302,7 +302,7 @@ Both commands default to `$MAKESHIFT_HOME/cache` or `~/.makeshift/cache`. Specif
 
 ### Clean generated links
 
-`clean` verifies every recorded link before removing any. If a link has been replaced, inspect it and the corresponding entry in `build/deps/links.state`. The command leaves unmanaged links, sources, caches and `.deps.lock` intact. External destinations must still be declared. Cleanup includes the framework link when Makeshift created it. Run `makeshift deps` before using an older makefile that unconditionally includes that link.
+`clean` verifies every recorded link before removing any. If a link has been replaced, inspect it and the corresponding entry in `bld/deps/links.state`. The command leaves unmanaged links, sources, caches and `.deps.lock` intact. External destinations must still be declared. Cleanup includes the framework link when Makeshift created it. Run `makeshift deps` before using an older makefile that unconditionally includes that link.
 
 ### Pin or update Git dependencies
 

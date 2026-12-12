@@ -29,7 +29,11 @@ check_path() {
 }
 check_path "$root"
 key=$(printf '%s' "$root" | cksum | awk '{print $1}')
-state=build/install/$project-$key
+state=bld/install/$project-$key
+if [ -d "build/install/$project-$key" ]; then
+    # Keep existing installations manageable until their original ledger is retired.
+    state=build/install/$project-$key
+fi
 if [ "$action" = package ]; then
     state=$stage/ledger
     root=$stage/files

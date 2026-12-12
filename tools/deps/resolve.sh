@@ -73,7 +73,7 @@ absolute() (
 )
 check_link() {
     case "$link/" in
-        "$project/.git/"*|"$project/.deps/"*|"$project/.deps.local/"*|"$project/.deps.lock/"*|"$project/build/deps/"*|"$work/"*)
+        "$project/.git/"*|"$project/.deps/"*|"$project/.deps.local/"*|"$project/.deps.lock/"*|"$project/build/deps/"*|"$project/bld/deps/"*|"$work/"*)
             fail "Reserved destination $link" ;;
     esac
     [ "$link" != / ] || fail 'Unsafe root destination'
@@ -171,12 +171,12 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
 export GIT_TERMINAL_PROMPT=0 GIT_NO_LAZY_FETCH=1
 # Do not let a manifest select arbitrary external Git remote helpers.
 export GIT_ALLOW_PROTOCOL=${GIT_ALLOW_PROTOCOL-file:git:http:https:ssh}
-state=build/deps/links.state
+state=bld/deps/links.state
 for file in .deps .deps.lock .deps.local "$state"; do
     [ ! -L "$file" ] && { [ ! -e "$file" ] || [ -f "$file" ]; } || fail "Unsafe file $file"
 done
 [ -f .deps ] || fail 'Run makeshift init first.'
-[ ! -L build ] && [ ! -L build/deps ] || fail 'Linked state directory'
+[ ! -L bld ] && [ ! -L bld/deps ] || fail 'Linked state directory'
 held= temp=
 case "$action" in
     list|check)
@@ -188,6 +188,14 @@ case "$action" in
 esac
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
+case "$action" in
+    list|check)
+        if [ ! -f "$state" ] && [ -f build/deps/links.state ]; then
+            [ ! -L build ] && [ ! -L build/deps ] && [ ! -L build/deps/links.state ] || fail 'Linked legacy state'
+            state=build/deps/links.state
+        fi ;;
+    *) migrate_dependency_state ;;
+esac
 MS_DESTINATION=$destination_option read_manifest plan .deps "" 1 > "$work/plan"
 if [ "$action" = clean ]; then
     : > "$work/destinations"
@@ -243,7 +251,7 @@ while IFS='|' read -r name dest path url branch tag commit optional platform cac
     link=
     if [ -n "$path" ]; then
         source=$(absolute "$path")
-        case "$source/" in "$work/"*|"$project/.git/"*|"$project/build/deps/"*) fail 'Reserved source path' ;; esac
+        case "$source/" in "$work/"*|"$project/.git/"*|"$project/build/deps/"*|"$project/bld/deps/"*) fail 'Reserved source path' ;; esac
         if [ "$action" != list ] && [ "$action" != check ] && [ ! -d "$source" ]; then
             [ ! -e "$source" ] && [ ! -L "$source" ] || fail "Invalid source $source"
         fi
@@ -350,7 +358,7 @@ while IFS='|' read -r name kind link source; do
     publish_link
 done < "$work/ready"
 if [ -s "$work/state" ] && ! cmp -s "$work/state" "$state"; then
-    mkdir -p build/deps
+    mkdir -p bld/deps
     mv "$work/state" "$state"
 fi
 if [ -f "$work/lock" ] && ! cmp -s "$work/lock" .deps.lock; then
@@ -361,7 +369,7 @@ elif [ "$action" = lock ] || [ "$action" = update ]; then
 fi
 
 # Never expand manifest paths as Make syntax. Only the header mapper reads this.
-if [ "$action" = resolve ] && [ -z "$selected" ] && ! cmp -s "$work/paths" build/deps/resolved.paths; then
-    mkdir -p build/deps
-    mv "$work/paths" build/deps/resolved.paths
+if [ "$action" = resolve ] && [ -z "$selected" ] && ! cmp -s "$work/paths" bld/deps/resolved.paths; then
+    mkdir -p bld/deps
+    mv "$work/paths" bld/deps/resolved.paths
 fi

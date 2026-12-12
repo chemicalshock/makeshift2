@@ -57,13 +57,14 @@ extern "C" int total();
 int main() { std::printf("%d\n", total()); }
 CPP
 out=build/$target/gcc/debug/trial
+work=bld/$target/gcc/debug/.work/trial
 build
 [ "$("$out/bin/trial")" = 17 ]
 [ -s "$out/lib/libtrial.a" ]
 [ -s "$out/lib/libtrial.$ext" ]
-[ -s "$out/obj/lib/a/value.c.o" ]
-[ -s "$out/obj/lib/b/value.c.o" ]
-[ -s "$out/pic/lib/total.cpp.o" ]
+[ -s "$work/obj/lib/a/value.c.o" ]
+[ -s "$work/obj/lib/b/value.c.o" ]
+[ -s "$work/pic/lib/total.cpp.o" ]
 [ "$(ar t "$out/lib/libtrial.a" | grep -c '^value.c.o$')" -eq 2 ]
 if ar t "$out/lib/libtrial.a" | grep -q main; then exit 1; fi
 # Both formats must be consumable by an independent C++ program.
@@ -109,15 +110,24 @@ reject BUILD_DIR=../outside
 reject clean all
 build clean
 [ ! -d "$out" ]
+[ ! -d "$work" ]
 [ -x build/"$target"/gcc/release/trial/bin/trial ]
 [ -f dep/formats/src/inc/value.h ]
-[ -f build/deps/links.state ]
-mkdir -p "$out/headers" "$tmp/unmanaged"
+[ -f bld/deps/links.state ]
+# A profile from the old layout can still be cleaned using its original marker.
+mkdir -p "$out/obj"
 printf '%s\n' "$out" > "$out/.makeshift-output"
-ln -s "$tmp/unmanaged" "$out/headers/project"
+reject
+grep -q 'make clean' "$tmp/error"
+build clean
+[ ! -d "$out" ]
+
+mkdir -p "$work/headers" "$tmp/unmanaged"
+printf '%s\n' "$work" > "$work/.makeshift-output"
+ln -s "$tmp/unmanaged" "$work/headers/project"
 reject
 [ ! -L "$tmp/unmanaged/formats" ]
-unlink "$out/headers/project"
+unlink "$work/headers/project"
 build rebuild
 [ "$("$out/bin/trial")" = 19 ]
 [ -z "$(find '../local lib' -name '*.o' -print)" ]
@@ -142,4 +152,9 @@ reject clean BUILD_DIR=other
 ln -s "$tmp/local lib" linked
 reject BUILD_DIR=linked
 [ ! -e "$tmp/local lib/$target" ]
+touch "build/$target/gcc/debug/unit/bin/unrelated"
+build clean
+[ -f "build/$target/gcc/debug/unit/bin/unrelated" ]
+[ ! -e "build/$target/gcc/debug/unit/bin/unit" ]
+[ -s "bld/$target/gcc/debug/unit/lib/libunit.a" ]
 printf 'Build engine tests passed.\n'

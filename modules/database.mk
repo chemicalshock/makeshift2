@@ -8,7 +8,7 @@ _ms_database := $(filter compdb compile_commands.json,$(MAKECMDGOALS))
 ifneq ($(_ms_database),)
 define _ms_record
 $1: private _ms_command := $$(_ms.$u.$2)
-$1: $(_out)/$3/%.o.json: $4/% _ms_force | $(_out)/.headers
+$1: $(_work)/$3/%.o.json: $4/% _ms_force | $(_work)/.headers
 	@mkdir -p $$(@D)
 	@sh $$(call _ms_quote,$$(_ms_tools)/database.sh) record $$@ $$< $$(call _ms_quote,$$(call _ms_compile_line,$$(@:.json=),$$<))
 compile_commands.json: $1

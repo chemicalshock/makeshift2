@@ -22,11 +22,11 @@ ifneq ($(filter package,$(MAKECMDGOALS)),)
 ifneq ($(strip $(VERSION)),)
 $(call _ms_validate,name,$(VERSION))
 endif
-_ms_archive_name = $(_ms_output)/.dist/$(PROJECT)$(if $(VERSION),-$(VERSION))$(foreach p,$(or $(PACKAGE),$(_ms_named)),-$p).tar.gz
+_ms_archive_name = $(_ms_dist)/$(PROJECT)$(if $(VERSION),-$(VERSION))$(foreach p,$(or $(PACKAGE),$(_ms_named)),-$p).tar.gz
 # Avoid inserting spaces between selected package names.
 _ms_space := $(subst ,, )
 _ms_archive = $(subst $(_ms_space),,$(_ms_archive_name))
 package: all
-	@$(_ms_helper) prepare $(_ms_output)/.dist
+	@$(_ms_helper) prepare $(_ms_dist)
 	@sh $(call _ms_quote,$(_ms_tools)/install-products.sh) package $(_ms_archive) / $(PROJECT) $(_ms_install_inputs)
 endif
