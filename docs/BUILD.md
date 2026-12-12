@@ -1,0 +1,132 @@
+<!--
+// -------------------------------------------------------------
+//!\file BUILD.md
+//!\brief Makeshift2 build configuration
+//!\author Colin J.D. Stewart
+// Copyright (c) 2026. Colin J.D. Stewart. All rights reserved
+// -------------------------------------------------------------
+-->
+
+# Building C and C++ projects
+
+Run `makeshift init` in the project root. Keep the generated bootstrap guard and put project settings before the line that includes `dep/makeshift2/makeshift.mk`.
+
+## Single project
+
+Place library sources under `src/lib/`, public headers under `src/inc/` and executable sources under `src/bin/`. Makeshift finds `.c` and `.cpp` files recursively. All executable sources and library sources link into one program, so provide one entry point. Files in `tst/` stay outside the build.
+
+By default, `make` builds an executable when it finds executable sources, otherwise a static library when it finds library sources. With neither, it prepares dependencies only.
+
+Set any of `BUILD_EXE`, `BUILD_STATIC` or `BUILD_SHARED` to select products explicitly. Use `1` to enable and `0` to disable. Unspecified products then default to disabled. For example, these settings build both library formats.
+
+```makefile
+PROJECT := mylib
+BUILD_STATIC := 1
+BUILD_SHARED := 1
+```
+
+| Command | Effect |
+| --- | --- |
+| `make -j4` | Prepare dependencies once and build enabled products in parallel |
+| `make static`, `make shared`, `make exe` | Build only the corresponding enabled product and its inputs |
+| `make MODE=release` | Build with `-O2 -DNDEBUG` in place of the debug default `-O0 -g` |
+| `make TOOLCHAIN=clang VERBOSE=1` | Build with Clang and print full commands |
+| `make clean` | Remove managed outputs for the selected packages, target, toolchain and mode |
+| `make rebuild` | Clean first, then build all selected products |
+
+## Packages
+
+Register each package in the root makefile. For example, start with one format in `fracture-formats`.
+
+```makefile
+PROJECT := fracture-formats
+PACKAGES := fmf
+```
+
+Give each package its own source layout under `packages/<name>/`. In `packages/fmf/makefile`, set the products to build.
+
+```makefile
+BUILD_STATIC := 1
+BUILD_SHARED := 1
+```
+
+Run `make fmf` or `make PACKAGE=fmf` from the root, or `make -C ../.. fmf` from the package directory. The root includes package makefiles and prepares external dependencies once. Package product settings, source directories and flags inherit root defaults. Overrides stay local to the package. Command-line assignments take precedence.
+
+List additional package names separated by spaces. Declare dependencies explicitly in the root makefile. For example, if a viewer uses the format library, write
+
+```makefile
+PACKAGES := fmf viewer
+PACKAGE_viewer_REQUIRES := fmf
+```
+
+`make viewer` builds the required packages and skips unrelated ones. Includes such as `<fmf/format.hpp>` resolve to `packages/fmf/src/inc/format.hpp`. Executables and shared libraries link required libraries in dependency order, preferring static libraries when both formats exist. For shared-only dependencies, Linux and macOS builds use relative runtime paths. On Windows, make the required DLLs available on `PATH` or beside the executable.
+
+## Configuration
+
+- Set `SRC_DIR` and `INC_DIR` to change the defaults `src` and `$(SRC_DIR)/inc`. Use project-relative or package-relative paths. Use simple names without spaces or Make metacharacters. Set `EXCLUDE := src/lib/legacy/% src/bin/old.cpp` to exclude matching files using GNU Make patterns.
+- Set `C_STANDARD` and `STANDARD` to change the C17 and C++20 defaults. Select `TOOLCHAIN=gcc` or `TOOLCHAIN=clang`. Override `CC`, `CXX` and `AR` as needed.
+- Use `CPPFLAGS` for preprocessor options, `CFLAGS` and `CXXFLAGS` for language options, and `LDFLAGS` and `LDLIBS` for linking. `PUBLIC_LDLIBS` and `PUBLIC_CPPFLAGS` also apply to consuming packages.
+- External dependency headers are available as `<alias/header.hpp>` and `<alias/package/header.hpp>` from the dependency's `src/inc/` and `packages/<package>/src/inc/` trees. Supply any external library link options explicitly.
+- `TARGET_PLATFORM` (`linux`, `darwin`, `windows`) and `TARGET_ARCH` default to the host. They select layout and platform conventions. On x86 hosts, switching x86 widths adds `-m32` or `-m64`. For cross-compilation, provide the appropriate compiler, flags and libraries.
+
+## Output layout
+
+Products go under `BUILD_DIR/<platform>-<arch>/<toolchain>/<mode>/<project-or-package>/`. Set `BUILD_DIR := bld` to change the output root. Dependency state stays under `build/deps/`.
+
+```text
+build/
+├── deps/
+│   ├── links.state
+│   └── resolved.paths
+└── linux-x86_64/gcc/debug/fmf/
+    ├── obj/
+    ├── pic/
+    ├── headers/
+    └── lib/
+        ├── libfmf.a
+        └── libfmf.so
+```
+
+Executables go in `bin/` alongside `lib/`. Object paths preserve source subdirectories. Shared libraries use separate position-independent objects. Compiler dependency files track headers, and Makeshift records compile and link commands so changes to flags or source lists trigger the affected work. Static archives are recreated when inputs change to drop removed members.
+
+Use `make clean PACKAGE=fmf MODE=release` to remove just that package's release output for the current toolchain and target. Dependency links, caches and other profiles remain intact.
+
+## Tests and editor support
+
+```sh
+make -j4 test
+make test PACKAGE=fmf
+make compdb
+make test compdb PACKAGE=fmf
+```
+
+Each `.c` or `.cpp` under `tst/` becomes a separate executable in the unit's `tests/bin/` tree. It links the unit's library objects and required package libraries. Give each source a main function, or use a framework that supplies one. With Shocktest declared in `.deps`, include `<shocktest/shocktest.hpp>`. Tests run from the project root. Missing tests, compilation errors and nonzero test exits fail the target.
+
+Set `TEST_DIR` to change the source directory. Use `TEST_EXCLUDE` for unit-relative Make patterns such as `tst/helpers/%`, `TEST_CPPFLAGS` for test compilation, `TEST_LDLIBS` for test linking and `TEST_ARGS` for runtime arguments.
+
+`make compdb` writes `compile_commands.json` in the root without compiling products. It includes the selected units and their requirements. Run it alongside `test` for test commands. Regenerate after changing flags, packages or source files. The database includes working directories and compiler arguments, so keep it out of Git.
+
+## Build hooks
+
+Define trusted shell commands in the root makefile before the framework include.
+
+```makefile
+PRE_BUILD := sh scripts/generate-headers.sh
+POST_BUILD := sh scripts/check-products.sh
+```
+
+The pre-build command runs once before preparing active compiler inputs, including for `test` and `compdb`. Make discovers source paths before this command runs. The post-build command runs after the default `all` target's products succeed, including during `install`, `package` and `rebuild`. Use `make PACKAGE=fmf` for both hooks on a selected package. A failing command stops its target. Dependency resolution never invokes these hooks.
+
+## Staging and distribution
+
+```sh
+make install MODE=release DESTDIR="$PWD/stage" PREFIX=/usr
+make uninstall DESTDIR="$PWD/stage" PREFIX=/usr
+make package MODE=release VERSION=1.2.0
+```
+
+`PREFIX` defaults to `/usr/local`. `DESTDIR` adds a staging directory before the absolute prefix. Set both explicitly when testing. The installer copies enabled executables to `bin/`, libraries to `lib/` and public headers to `include/<unit>/`. Use `INSTALL_HEADERS=0` to omit headers. With `PACKAGE`, only selected units are installed. Include any required shared libraries in the selection, for example `PACKAGE="viewer fmf"`.
+
+Ownership records under `build/install/` survive `make clean`. Keep them until you uninstall. Use the same project, selection, prefix and staging directory for uninstall. Unmanaged collisions, linked paths and modified installed files stop the operation. Empty directories remain in place. A subsequent install reconciles that unit's file list with its current enabled products.
+
+`make package` creates a gzip-compressed tar archive under the profile's `.dist/` directory, with optional version and package names in the filename. The archive contains the same relative `bin/`, `lib/` and `include/` layout and requires `tar`. A full clean of that profile removes its archives. No system installation is needed.
