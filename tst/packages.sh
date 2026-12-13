@@ -55,13 +55,15 @@ int main(){return read_format()+read_io()-8;}' > packages/app/src/bin/main.cpp
 echo '#error unrelated package should not be compiled' > packages/unrelated/src/lib/bad.cpp
 target=$platform-$(uname -m)
 outputs=build/$target/gcc/debug
-# Upgrade a project with an existing dependency ledger.
-mkdir -p bld
-mv build/deps bld/deps
+# Unrelated records in the old location must not affect dependency resolution.
+mkdir -p bld/deps
+echo unrelated > bld/deps/links.state
+echo private > bld/deps/resolved.paths
 make -j4 app
 [ -s build/deps/links.state ]
 [ -s build/deps/resolved.paths ]
-[ ! -e bld ]
+grep -qx unrelated bld/deps/links.state
+grep -qx private bld/deps/resolved.paths
 work=packages/app/src/bld/$target/gcc/debug
 [ -s "$work/obj/bin/main.cpp.o" ]
 [ -s "$work/obj/bin/main.cpp.o.d" ]

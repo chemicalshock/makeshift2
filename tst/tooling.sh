@@ -113,10 +113,10 @@ cmp src/inc/nested/api.h "$stage/usr/include/trial/nested/api.h"
 [ -f "$stage/usr/lib/libtrial.a" ]
 [ ! -e bld ]
 mkdir bld
-mv build/install bld/install
+cp -R build/install bld/install
 make install PREFIX=/usr DESTDIR="$stage"
 [ -d build/install ]
-[ ! -e bld ]
+[ -d bld/install ]
 echo modified >> "$stage/usr/include/trial/nested/api.h"
 reject make uninstall PREFIX=/usr DESTDIR="$stage"
 [ -e "$stage/usr/bin/trial" ]
@@ -127,6 +127,7 @@ echo 'unavailable = path:../missing' >> .deps
 make uninstall PREFIX=/usr DESTDIR="$stage"
 [ ! -e "$stage/usr/lib/libtrial.a" ]
 [ ! -e "$stage/usr/bin/trial" ]
+[ -f bld/install/*/trial.list ]
 [ ! -e "$stage/usr/include/trial/nested/api.h" ]
 grep -qx unrelated "$stage/usr/bin/keep"
 ln -s "$stage" "$tmp/redirect"

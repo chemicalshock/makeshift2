@@ -59,19 +59,13 @@ prune_legacy_parents() {
     parent=${1%/*}
     while rmdir "$parent" 2>/dev/null; do
         case "$parent" in
-            bld|packages/*/bld) break ;;
+            packages/*/bld) break ;;
             */*) parent=${parent%/*} ;;
             *) break ;;
         esac
     done
 }
 case "$1" in
-    clean-archives)
-        sh "$0" clean "$2"
-        if [ -f "$3/.makeshift-output" ]; then
-            sh "$0" clean "$3"
-            prune_legacy_parents "$3"
-        fi ;;
     validate)
         valid_path "$3" || exit 1
         if [ "$2" = name ]; then case "$3" in */*) exit 1 ;; esac; fi ;;

@@ -20,7 +20,7 @@ $(eval _ms.$1.dir := $(if $(PACKAGES),packages/$1/))
 $(eval _ms.$1.out := $(_ms_output)/$1)
 $(call _ms_validate,path,$(_ms.$1.SRC_DIR))
 $(eval _ms.$1.work := $(_ms.$1.dir)$(_ms.$1.SRC_DIR)/bld/$(_ms_work_profile)$(if $(PACKAGES),,/.work/$1))
-$(eval _ms.$1.old_work := $(if $(PACKAGES),packages/$1/bld,bld)/$(_ms_work_profile)$(if $(PACKAGES),,/.work/$1))
+$(eval _ms.$1.old_work := $(if $(PACKAGES),packages/$1/bld/$(_ms_work_profile)))
 $(eval _ms.$1.requires := $$(PACKAGE_$1_REQUIRES))
 endef
 $(foreach u,$(_ms_units),$(call _ms_read,$u))

@@ -120,7 +120,7 @@ state=build/deps/links.state
 check_directory "$destination"
 check_directory build
 check_directory build/deps
-migrate_dependency_state
+check_dependency_state
 check_file "$state"
 kind=symlink
 case "$(uname -s)" in MINGW*|MSYS*) kind=junction ;; esac

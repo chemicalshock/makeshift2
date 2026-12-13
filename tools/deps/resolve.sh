@@ -73,7 +73,7 @@ absolute() (
 )
 check_link() {
     case "$link/" in
-        "$project/.git/"*|"$project/.deps/"*|"$project/.deps.local/"*|"$project/.deps.lock/"*|"$project/build/deps/"*|"$project/bld/deps/"*|"$work/"*)
+        "$project/.git/"*|"$project/.deps/"*|"$project/.deps.local/"*|"$project/.deps.lock/"*|"$project/build/deps/"*|"$project/bld/"*|"$work/"*)
             fail "Reserved destination $link" ;;
     esac
     [ "$link" != / ] || fail 'Unsafe root destination'
@@ -176,7 +176,7 @@ for file in .deps .deps.lock .deps.local "$state"; do
     [ ! -L "$file" ] && { [ ! -e "$file" ] || [ -f "$file" ]; } || fail "Unsafe file $file"
 done
 [ -f .deps ] || fail 'Run makeshift init first.'
-[ ! -L build ] && [ ! -L build/deps ] || fail 'Linked state directory'
+check_dependency_state
 held= temp=
 case "$action" in
     list|check)
@@ -188,14 +188,6 @@ case "$action" in
 esac
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
-case "$action" in
-    list|check)
-        if [ ! -f "$state" ] && [ -f bld/deps/links.state ]; then
-            [ ! -L bld ] && [ ! -L bld/deps ] && [ ! -L bld/deps/links.state ] || fail 'Linked legacy state'
-            state=bld/deps/links.state
-        fi ;;
-    *) migrate_dependency_state ;;
-esac
 MS_DESTINATION=$destination_option read_manifest plan .deps "" 1 > "$work/plan"
 if [ "$action" = clean ]; then
     : > "$work/destinations"
@@ -251,7 +243,7 @@ while IFS='|' read -r name dest path url branch tag commit optional platform cac
     link=
     if [ -n "$path" ]; then
         source=$(absolute "$path")
-        case "$source/" in "$work/"*|"$project/.git/"*|"$project/build/deps/"*|"$project/bld/deps/"*) fail 'Reserved source path' ;; esac
+        case "$source/" in "$work/"*|"$project/.git/"*|"$project/build/deps/"*|"$project/bld/"*) fail 'Reserved source path' ;; esac
         if [ "$action" != list ] && [ "$action" != check ] && [ ! -d "$source" ]; then
             [ ! -e "$source" ] && [ ! -L "$source" ] || fail "Invalid source $source"
         fi

@@ -116,18 +116,16 @@ build clean
 [ -x build/"$target"/gcc/release/trial/bin/trial ]
 [ -f dep/formats/src/inc/value.h ]
 [ -f build/deps/links.state ]
-# Recreate the previous work layout and check its product ownership marker.
-build
+# Even valid ownership markers in the old root must not authorise cleanup.
 legacy=${work#src/}
-mkdir -p "${legacy%/*}"
 archive=bld/$target/gcc/debug/.dist
-mkdir "$archive"
-printf '%s\n' "$archive" > "$archive/.makeshift-output"
-mv "$work" "$legacy"
+mkdir -p "$legacy" "$archive"
 printf '%s\n' "$legacy" > "$legacy/.makeshift-output"
+printf '%s\n' "$out" > "$legacy/.products"
+printf '%s\n' "$archive" > "$archive/.makeshift-output"
 build clean
-[ ! -e "$out" ]
-[ ! -e bld ]
+[ -s "$legacy/.products" ]
+[ -s "$archive/.makeshift-output" ]
 
 # A profile from the old layout can still be cleaned using its original marker.
 mkdir -p "$out/obj"

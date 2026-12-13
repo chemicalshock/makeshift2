@@ -34,6 +34,7 @@ expect_failure() {
 mkdir fracture-formats
 (
     cd fracture-formats
+    ln -s "$tmp/absent" bld
     expect_failure --unknown
     [ ! -e .deps ]
     makeshift init --yes

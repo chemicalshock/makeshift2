@@ -30,16 +30,6 @@ check_path() {
 check_path "$root"
 key=$(printf '%s' "$root" | cksum | awk '{print $1}')
 state=build/install/$project-$key
-legacy=bld/install/$project-$key
-if [ "$action" != package ] && [ -d "$legacy" ]; then
-    check_path "$legacy"
-    check_path "$state"
-    [ ! -e "$state" ] || fail "Conflicting installation records at $legacy and $state"
-    [ ! -e "$legacy/.lock" ] || fail "Check for another installation or a stale lock at $legacy/.lock"
-    mkdir -p build/install
-    mv "$legacy" "$state"
-    rmdir bld/install bld 2>/dev/null || :
-fi
 if [ "$action" = package ]; then
     state=$stage/ledger
     root=$stage/files

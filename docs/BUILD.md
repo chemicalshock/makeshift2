@@ -150,10 +150,13 @@ build/deps/
 └── resolved.paths
 ```
 
-Run `make clean` for each existing profile before rebuilding with the new layout.
-Installation and removal move the relevant ownership records from `bld/install/` to `build/install/`.
-Keep the work directory until cleanup because it records ownership of the published files.
-Dependency resolution moves existing link records from `bld/deps/` to `build/deps/`.
+Makeshift leaves the repository's root `bld/` directory alone. Before upgrading
+an older project, clean existing profiles with the previous version. Keep its
+work directories until cleanup because they record ownership of published files.
+If an older checkout has ownership records in `bld/deps/` or `bld/install/`,
+move those directories to `build/deps/` and `build/install/` respectively
+before using the new version. If the destination already exists, compare the
+records first and preserve both copies until you have reconciled them.
 Add `/src/bld/` and `/packages/*/src/bld/` to existing projects' ignore rules.
 
 Executables go in `bin/` alongside `lib/`. Object paths preserve source subdirectories. Shared libraries use separate position-independent objects. Compiler dependency files track headers, and Makeshift records compile and link commands so changes to flags or source lists trigger the affected work. Static archives are recreated when inputs change to drop removed members.
