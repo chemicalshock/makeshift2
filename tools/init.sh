@@ -45,7 +45,7 @@ manifest() {
 }
 
 write_ignore() {
-    for pattern in "/$destination/" /build/ /bld/ '/packages/*/bld/' /.deps.local; do
+    for pattern in "/$destination/" /build/ /src/bld/ '/packages/*/src/bld/' /.deps.local; do
         if [ -f .gitignore ] && grep -Fxq "$pattern" .gitignore; then continue; fi
         if [ "$changed" = no ] && [ -s .gitignore ] && [ -n "$(tail -c 1 .gitignore)" ]; then
             printf '\n' >> .gitignore
@@ -116,10 +116,10 @@ if [ "$create" = yes ] && [ "$interactive" = yes ]; then
 fi
 
 link=$destination/makeshift2
-state=bld/deps/links.state
+state=build/deps/links.state
 check_directory "$destination"
-check_directory bld
-check_directory bld/deps
+check_directory build
+check_directory build/deps
 migrate_dependency_state
 check_file "$state"
 kind=symlink
@@ -142,7 +142,7 @@ else
 fi
 [ "$link/makeshift.mk" -ef "$checkout/makeshift.mk" ] || fail "Cannot verify $link."
 if [ "$created" = created ]; then
-    mkdir -p bld/deps
+    mkdir -p build/deps
     if [ ! -f "$state" ]; then
         (set -C; printf '%s\n' "$record" > "$state")
     fi

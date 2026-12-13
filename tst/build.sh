@@ -57,7 +57,7 @@ extern "C" int total();
 int main() { std::printf("%d\n", total()); }
 CPP
 out=build/$target/gcc/debug/trial
-work=bld/$target/gcc/debug/.work/trial
+work=src/bld/$target/gcc/debug/.work/trial
 build
 [ "$("$out/bin/trial")" = 17 ]
 [ -s "$out/lib/libtrial.a" ]
@@ -102,6 +102,8 @@ if command -v clang++ >/dev/null; then
     [ "$(build/"$target"/clang/debug/trial/bin/trial)" = 19 ]
     noop TOOLCHAIN=clang
 fi
+[ ! -e bld ]
+reject clean SRC_DIR=../outside
 reject MODE=missing
 reject BUILD_STATIC=bad
 reject 'BUILD_STATIC=0 1'
@@ -113,7 +115,20 @@ build clean
 [ ! -d "$work" ]
 [ -x build/"$target"/gcc/release/trial/bin/trial ]
 [ -f dep/formats/src/inc/value.h ]
-[ -f bld/deps/links.state ]
+[ -f build/deps/links.state ]
+# Recreate the previous work layout and check its product ownership marker.
+build
+legacy=${work#src/}
+mkdir -p "${legacy%/*}"
+archive=bld/$target/gcc/debug/.dist
+mkdir "$archive"
+printf '%s\n' "$archive" > "$archive/.makeshift-output"
+mv "$work" "$legacy"
+printf '%s\n' "$legacy" > "$legacy/.makeshift-output"
+build clean
+[ ! -e "$out" ]
+[ ! -e bld ]
+
 # A profile from the old layout can still be cleaned using its original marker.
 mkdir -p "$out/obj"
 printf '%s\n' "$out" > "$out/.makeshift-output"
@@ -138,8 +153,8 @@ cd defaults
 printf 'PROJECT := unit\ninclude %s/makeshift2/makeshift.mk\n' "$MAKESHIFT_HOME" > makefile
 mkdir -p src/lib
 echo 'int function(void){return 1;}' > src/lib/code.c
-build BUILD_DIR=bld
-[ -f bld/"$target"/gcc/debug/unit/lib/libunit.a ]
+build BUILD_DIR=custom
+[ -f custom/"$target"/gcc/debug/unit/lib/libunit.a ]
 mkdir -p src/bin
 echo 'int main(void){return 0;}' > src/bin/main.c
 build
@@ -156,5 +171,5 @@ touch "build/$target/gcc/debug/unit/bin/unrelated"
 build clean
 [ -f "build/$target/gcc/debug/unit/bin/unrelated" ]
 [ ! -e "build/$target/gcc/debug/unit/bin/unit" ]
-[ -s "bld/$target/gcc/debug/unit/lib/libunit.a" ]
+[ -s "custom/$target/gcc/debug/unit/lib/libunit.a" ]
 printf 'Build engine tests passed.\n'

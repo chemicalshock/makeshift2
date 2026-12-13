@@ -40,7 +40,7 @@ if [ "$action" = prepare ]; then
                 case "$unit" in *[!A-Za-z0-9_.-]*) fail "Unsupported package name $unit" ;; esac
                 add_include "packages/$alias/$unit" "$package/src/inc"
             done
-        done < bld/deps/resolved.paths
+        done < build/deps/resolved.paths
     fi
     while [ "$#" -gt 0 ]; do
         add_include "internal/$1" "$2"

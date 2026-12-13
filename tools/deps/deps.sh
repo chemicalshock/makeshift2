@@ -113,7 +113,7 @@ select_name() {
 
 # Only remove a recorded link at its exact project-relative destination.
 clean_link() {
-    state=bld/deps/links.state
+    state=build/deps/links.state
     migrate_dependency_state
     regular "$state"
     [ -f "$state" ] || return 0

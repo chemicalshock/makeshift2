@@ -56,20 +56,20 @@ echo '#error unrelated package should not be compiled' > packages/unrelated/src/
 target=$platform-$(uname -m)
 outputs=build/$target/gcc/debug
 # Upgrade a project with an existing dependency ledger.
-mkdir -p build
-mv bld/deps build/deps
+mkdir -p bld
+mv build/deps bld/deps
 make -j4 app
-[ -s bld/deps/links.state ]
-[ -s bld/deps/resolved.paths ]
-[ ! -e build/deps ]
-work=packages/app/bld/$target/gcc/debug
+[ -s build/deps/links.state ]
+[ -s build/deps/resolved.paths ]
+[ ! -e bld ]
+work=packages/app/src/bld/$target/gcc/debug
 [ -s "$work/obj/bin/main.cpp.o" ]
 [ -s "$work/obj/bin/main.cpp.o.d" ]
 [ -s "$work/.exe.inputs" ]
 [ -d "$work/headers/internal" ]
-[ -s "packages/fmf/bld/$target/gcc/debug/pic/lib/common.cpp.o" ]
-[ -s "packages/base/bld/$target/gcc/debug/.static.inputs" ]
-[ "$(find build -type f | wc -l)" -eq 4 ]
+[ -s "packages/fmf/src/bld/$target/gcc/debug/pic/lib/common.cpp.o" ]
+[ -s "packages/base/src/bld/$target/gcc/debug/.static.inputs" ]
+[ "$(find "$outputs" -type f | wc -l)" -eq 4 ]
 [ ! -d "$outputs/unrelated" ]
 [ -f "$outputs/base/lib/libbase.a" ]
 [ -f "$outputs/fmf/lib/libfmf.$ext" ]
@@ -114,8 +114,8 @@ grep -q 'packages/app/tst/ut/test.cpp' compile_commands.json
 if grep -q unrelated compile_commands.json; then exit 1; fi
 make -j4 PACKAGE='app io base fmf' install DESTDIR="$tmp/stage" PREFIX=/usr
 make clean PACKAGE=fmf
-[ ! -d "packages/fmf/bld/$target/gcc/debug" ]
-[ -d "packages/fmf/bld/$target/gcc/release" ]
+[ ! -d "packages/fmf/src/bld/$target/gcc/debug" ]
+[ -d "packages/fmf/src/bld/$target/gcc/release" ]
 [ -d "$work" ]
 "$tmp/stage/usr/bin/app"
 make PACKAGE='app io base fmf' uninstall DESTDIR="$tmp/stage" PREFIX=/usr

@@ -171,12 +171,12 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
 export GIT_TERMINAL_PROMPT=0 GIT_NO_LAZY_FETCH=1
 # Do not let a manifest select arbitrary external Git remote helpers.
 export GIT_ALLOW_PROTOCOL=${GIT_ALLOW_PROTOCOL-file:git:http:https:ssh}
-state=bld/deps/links.state
+state=build/deps/links.state
 for file in .deps .deps.lock .deps.local "$state"; do
     [ ! -L "$file" ] && { [ ! -e "$file" ] || [ -f "$file" ]; } || fail "Unsafe file $file"
 done
 [ -f .deps ] || fail 'Run makeshift init first.'
-[ ! -L bld ] && [ ! -L bld/deps ] || fail 'Linked state directory'
+[ ! -L build ] && [ ! -L build/deps ] || fail 'Linked state directory'
 held= temp=
 case "$action" in
     list|check)
@@ -190,9 +190,9 @@ trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 case "$action" in
     list|check)
-        if [ ! -f "$state" ] && [ -f build/deps/links.state ]; then
-            [ ! -L build ] && [ ! -L build/deps ] && [ ! -L build/deps/links.state ] || fail 'Linked legacy state'
-            state=build/deps/links.state
+        if [ ! -f "$state" ] && [ -f bld/deps/links.state ]; then
+            [ ! -L bld ] && [ ! -L bld/deps ] && [ ! -L bld/deps/links.state ] || fail 'Linked legacy state'
+            state=bld/deps/links.state
         fi ;;
     *) migrate_dependency_state ;;
 esac
@@ -358,7 +358,7 @@ while IFS='|' read -r name kind link source; do
     publish_link
 done < "$work/ready"
 if [ -s "$work/state" ] && ! cmp -s "$work/state" "$state"; then
-    mkdir -p bld/deps
+    mkdir -p build/deps
     mv "$work/state" "$state"
 fi
 if [ -f "$work/lock" ] && ! cmp -s "$work/lock" .deps.lock; then
@@ -369,7 +369,7 @@ elif [ "$action" = lock ] || [ "$action" = update ]; then
 fi
 
 # Never expand manifest paths as Make syntax. Only the header mapper reads this.
-if [ "$action" = resolve ] && [ -z "$selected" ] && ! cmp -s "$work/paths" bld/deps/resolved.paths; then
-    mkdir -p bld/deps
-    mv "$work/paths" bld/deps/resolved.paths
+if [ "$action" = resolve ] && [ -z "$selected" ] && ! cmp -s "$work/paths" build/deps/resolved.paths; then
+    mkdir -p build/deps
+    mv "$work/paths" build/deps/resolved.paths
 fi

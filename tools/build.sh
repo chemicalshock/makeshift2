@@ -54,7 +54,24 @@ products() {
     done
     rmdir "$dest/bin" "$dest/lib" "$dest" 2>/dev/null || :
 }
+# Stop at the old work root or the first non-empty directory.
+prune_legacy_parents() {
+    parent=${1%/*}
+    while rmdir "$parent" 2>/dev/null; do
+        case "$parent" in
+            bld|packages/*/bld) break ;;
+            */*) parent=${parent%/*} ;;
+            *) break ;;
+        esac
+    done
+}
 case "$1" in
+    clean-archives)
+        sh "$0" clean "$2"
+        if [ -f "$3/.makeshift-output" ]; then
+            sh "$0" clean "$3"
+            prune_legacy_parents "$3"
+        fi ;;
     validate)
         valid_path "$3" || exit 1
         if [ "$2" = name ]; then case "$3" in */*) exit 1 ;; esac; fi ;;
@@ -68,6 +85,16 @@ case "$1" in
         action=$1
         out=$2
         check_tree "$out"
+        # Earlier builds recorded product ownership beside the old objects.
+        if [ "$action" = clean ] && [ "$#" = 4 ]; then
+            if [ ! -e "$out/.products" ] && [ -f "$4/.products" ]; then
+                sh "$0" clean "$4" "$3"
+                prune_legacy_parents "$4"
+                set -- clean "$out"
+            else
+                set -- clean "$out" "$3"
+            fi
+        fi
         if [ "$#" = 3 ]; then
             check_tree "$3"
             # Older versions kept both products and work under the same marker.

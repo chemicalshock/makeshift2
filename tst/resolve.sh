@@ -42,9 +42,9 @@ grep -q 'Skipping optional' "$tmp/log"
 [ 'third party/other' -ef '../src $d #1' ]
 [ ! -e dep/maybe ]
 [ "$(cat built)" = ok ]
-cp bld/deps/links.state "$tmp/state"
+cp build/deps/links.state "$tmp/state"
 make --no-print-directory deps
-cmp bld/deps/links.state "$tmp/state"
+cmp build/deps/links.state "$tmp/state"
 makeshift init --yes > "$tmp/log"
 unlink dep/lib
 make -n deps > "$tmp/log"

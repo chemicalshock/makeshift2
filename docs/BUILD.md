@@ -73,8 +73,9 @@ PACKAGE_viewer_REQUIRES := fmf
 
 Only executables and libraries go under `BUILD_DIR/<platform>-<arch>/<toolchain>/<mode>/<project-or-package>/`.
 The default product directory is `build/`. Each package keeps its intermediate files in
-`packages/<name>/bld/<platform>-<arch>/<toolchain>/<mode>/`. A project without packages uses
-`bld/<platform>-<arch>/<toolchain>/<mode>/.work/<project>/`. A custom `BUILD_DIR` adds
+`packages/<name>/src/bld/<platform>-<arch>/<toolchain>/<mode>/`. A project without packages uses
+`src/bld/<platform>-<arch>/<toolchain>/<mode>/.work/<project>/`. Changing `SRC_DIR` moves `bld/` with the
+sources. A custom `BUILD_DIR` adds
 `.outputs/<BUILD_DIR>/` before the work profile so separate builds cannot reuse stale commands.
 
 For example, building and testing a package named `fmf` produces this layout.
@@ -85,20 +86,21 @@ build/linux-x86_64/gcc/debug/fmf/
 └── lib/
     ├── libfmf.a
     └── libfmf.so
-packages/fmf/bld/linux-x86_64/gcc/debug/
+packages/fmf/src/bld/linux-x86_64/gcc/debug/
 ├── obj/
 ├── pic/
 ├── headers/
 └── tests/
-bld/deps/
+build/deps/
 ├── links.state
 └── resolved.paths
 ```
 
-Use `make clean` before rebuilding a profile created with the older mixed layout.
+Run `make clean` for each existing profile before rebuilding with the new layout.
+Installation and removal move the relevant ownership records from `bld/install/` to `build/install/`.
 Keep the work directory until cleanup because it records ownership of the published files.
-Dependency resolution moves existing link records from `build/deps/` to `bld/deps/`.
-Add `/bld/` and `/packages/*/bld/` to existing projects' ignore rules.
+Dependency resolution moves existing link records from `bld/deps/` to `build/deps/`.
+Add `/src/bld/` and `/packages/*/src/bld/` to existing projects' ignore rules.
 
 Executables go in `bin/` alongside `lib/`. Object paths preserve source subdirectories. Shared libraries use separate position-independent objects. Compiler dependency files track headers, and Makeshift records compile and link commands so changes to flags or source lists trigger the affected work. Static archives are recreated when inputs change to drop removed members.
 
@@ -166,6 +168,12 @@ make package MODE=release VERSION=1.2.0
 
 `PREFIX` defaults to `/usr/local`. `DESTDIR` adds a staging directory before the absolute prefix. Set both explicitly when testing. The installer copies enabled executables to `bin/`, libraries to `lib/` and public headers to `include/<unit>/`. Use `INSTALL_HEADERS=0` to omit headers. With `PACKAGE`, only selected units are installed. Include any required shared libraries in the selection, for example `PACKAGE="viewer fmf"`.
 
-Ownership records under `bld/install/` (or `build/install/` for existing installations) survive `make clean`. Keep them until you uninstall. Use the same project, selection, prefix and staging directory for uninstall. Unmanaged collisions, linked paths and modified installed files stop the operation. Empty directories remain in place. A subsequent install reconciles that unit's file list with its current enabled products.
+Ownership records under `build/install/` survive `make clean`. Keep them until you uninstall. Use the same
+project, selection, prefix and staging directory for uninstall. Unmanaged collisions, linked paths and
+modified installed files stop the operation. Empty directories remain in place. A subsequent install
+reconciles that unit's file list with its current enabled products.
 
-`make package` creates a gzip-compressed tar archive under the repository's `bld/<profile>/.dist/` directory, with optional version and package names in the filename. The archive contains the same relative `bin/`, `lib/` and `include/` layout and requires `tar`. A full clean of that profile removes its archives. No system installation is needed.
+`make package` creates a gzip-compressed tar archive under the `BUILD_DIR/<profile>/.dist/` directory, with
+optional version and package names in the filename. The archive contains the same relative `bin/`, `lib/` and
+`include/` layout and requires `tar`. A full clean of that profile removes its archives. No system
+installation is needed.

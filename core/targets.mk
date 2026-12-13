@@ -21,9 +21,9 @@ endif
 endif
 endif
 clean:
-	@$(foreach u,$(_ms_selected),$(_ms_helper) clean $(_ms.$u.work) $(_ms.$u.out) && ) :
+	@$(foreach u,$(_ms_selected),$(_ms_helper) clean $(_ms.$u.work) $(_ms.$u.out) $(_ms.$u.old_work) && ) :
 ifeq ($(strip $(PACKAGE)),)
-	@$(_ms_helper) clean $(_ms_dist)
+	@$(_ms_helper) clean-archives $(_ms_dist) bld/$(_ms_work_profile)/.dist
 endif
 rebuild:
 	+@$(MAKE) -f $(call _ms_quote,$(firstword $(MAKEFILE_LIST))) clean
