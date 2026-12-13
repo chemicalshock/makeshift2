@@ -67,7 +67,61 @@ PACKAGE_viewer_REQUIRES := fmf
 - Set `C_STANDARD` and `STANDARD` to change the C17 and C++20 defaults. Select `TOOLCHAIN=gcc` or `TOOLCHAIN=clang`. Override `CC`, `CXX` and `AR` as needed.
 - Use `CPPFLAGS` for preprocessor options, `CFLAGS` and `CXXFLAGS` for language options, and `LDFLAGS` and `LDLIBS` for linking. `PUBLIC_LDLIBS` and `PUBLIC_CPPFLAGS` also apply to consuming packages.
 - External dependency headers are available as `<alias/header.hpp>` and `<alias/package/header.hpp>` from the dependency's `src/inc/` and `packages/<package>/src/inc/` trees. Supply any external library link options explicitly.
-- `TARGET_PLATFORM` (`linux`, `darwin`, `windows`) and `TARGET_ARCH` default to the host. They select layout and platform conventions. On x86 hosts, switching x86 widths adds `-m32` or `-m64`. For cross-compilation, provide the appropriate compiler, flags and libraries.
+- `TARGET_PLATFORM` (`linux`, `darwin`, `windows`) and `TARGET_ARCH` default to the host. They select layout and platform conventions. On x86 hosts,
+  switching x86 widths adds `-m32` or `-m64` for native builds. Windows
+  cross-builds select MinGW-w64 automatically. Other cross-builds require
+  explicit tools, flags and libraries.
+
+## Select the project targets
+
+Set `TARGETS` before the Makeshift2 include in the root makefile. New
+projects default to `TARGETS := native`. To build only Linux on a Linux host,
+use the following setting.
+
+```makefile
+TARGETS := linux
+```
+
+For a project supporting Linux and Windows, set `TARGETS := linux windows`.
+Plain `make` then builds both. Use `make TARGETS=linux` or
+`make TARGET_PLATFORM=windows` to select one for a single invocation.
+With one target, all the usual goals are available, including `make test`
+on the host. The `linux` shorthand requires a Linux host and uses its
+architecture.
+
+## Build Windows products on Linux
+
+Install the MinGW-w64 C and C++ compilers and binutils for the target.
+On Debian or Ubuntu the 64-bit packages are `gcc-mingw-w64-x86-64` and
+`g++-mingw-w64-x86-64`. Run these commands from the project root.
+
+```sh
+make -j4 TARGET_PLATFORM=windows TARGET_ARCH=x86_64
+make -j4 TARGETS="native windows" MODE=release
+make TARGETS="native windows" MODE=release package
+make TARGETS="native windows" MODE=release clean
+```
+
+`native` selects the host platform and architecture. Its full name, such
+as `linux-x86_64`, also works. `windows` means `windows-x86_64`. Use
+`windows-i686` for 32-bit Windows with the i686 toolchain. Each profile
+gets a separate Make invocation in the specified order. Parallel jobs
+run within each profile. The release products on a typical Linux PC go
+to `build/linux-x86_64/gcc/release/` and `build/windows-x86_64/gcc/release/`.
+
+Use multiple targets with the default build, named packages, `exe`, `static`,
+`shared`, `package`, `clean` or `rebuild`. Use a single profile for
+installation and compilation databases. Run Windows tests on Windows.
+
+Windows cross-builds default to the `x86_64-w64-mingw32-` or
+`i686-w64-mingw32-` tool prefix. Set `CROSS_COMPILE` to change it, including
+the trailing dash. Explicit `CC`, `CXX` and `AR` take precedence across
+all profiles. Unset host-only overrides for mixed builds. Compilers must
+report a matching Windows target with `-dumpmachine`.
+
+Select target headers and libraries using `TARGET_PLATFORM` and
+`TARGET_ARCH` in package makefiles. Build code generators with a host
+compiler. Supply Windows builds of any programs shipped with the product.
 
 ## Output layout
 

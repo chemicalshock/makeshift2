@@ -3,10 +3,16 @@
 # !\brief Target flags and product naming conventions.
 # Copyright (c) 2026. Colin J.D. Stewart. All rights reserved
 # --------------------------------------------------------------------
-_ms_arch_flags :=
+_ms_windows_cross := $(and $(filter windows,$(TARGET_PLATFORM)),$(filter-out windows,$(_ms_platform)))
+ifneq ($(_ms_windows_cross),)
+ifneq ($(filter test,$(MAKECMDGOALS)),)
+$(error Run Windows tests on Windows)
+endif
+else
 ifneq ($(TARGET_ARCH),$(_ms_machine))
 ifneq ($(filter x86_64 i386 i486 i586 i686,$(_ms_machine)),)
 _ms_arch_flags := $(if $(filter i386 i486 i586 i686 x86,$(TARGET_ARCH)),-m32,$(if $(filter x86_64,$(TARGET_ARCH)),-m64))
+endif
 endif
 endif
 _ms_exe_ext := $(if $(filter windows,$(TARGET_PLATFORM)),.exe)

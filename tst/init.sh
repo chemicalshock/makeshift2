@@ -38,6 +38,7 @@ mkdir fracture-formats
     [ ! -e .deps ]
     makeshift init --yes
     grep -Fxq 'PROJECT := fracture-formats' makefile
+    grep -Fxq 'TARGETS := native' makefile
     grep -Fxq 'include dep/makeshift2/makeshift.mk' makefile
     grep -Fxq 'makeshift2 = path:~/.makeshift/makeshift2' .deps
     [ dep/makeshift2 -ef "$MAKESHIFT_HOME/makeshift2" ]

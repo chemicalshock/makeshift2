@@ -8,7 +8,7 @@ set -eu
 cd "$(dirname "$0")"
 case "$(uname -s)" in
     MINGW*|MSYS*) suites='config windows' ;;
-    *) suites='install init deps config resolve dependency_commands frozen bootstrap build packages tooling' ;;
+    *) suites='install init deps config resolve dependency_commands frozen bootstrap build cross packages tooling' ;;
 esac
 for suite in $suites; do
     printf '\nRunning %s\n' "$suite"

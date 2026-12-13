@@ -46,6 +46,10 @@ make package MODE=release
 make clean
 ```
 
+Set `TARGETS := linux` in the project makefile for Linux only. With
+MinGW-w64 installed on Linux, `TARGETS := linux windows` builds both
+Linux and 64-bit Windows products when you run `make`. See [cross-compilation](docs/BUILD.md#build-windows-products-on-linux).
+
 Each profile has its own output directory. Plain `make clean` removes the default debug profile's products and keeps release builds and dependencies.
 
 ## Add or remove dependencies

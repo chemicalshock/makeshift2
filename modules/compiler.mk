@@ -25,9 +25,11 @@ _objects := $(call _ms_objects,obj,$(sort $(_normal) $(if $(_ms_testing),$(_lib)
 _pic_objects := $(if $(_ms.$u.shared),$(call _ms_objects,pic,$(_lib)))
 ifneq ($(filter %.c.o,$(_objects) $(_pic_objects)),)
 $(call _ms_tool,$(_ms.$u.CC))
+$(call _ms_check_target,$(_ms.$u.CC))
 endif
 ifneq ($(filter %.cpp.o,$(_objects) $(_pic_objects)),)
 $(call _ms_tool,$(_ms.$u.CXX))
+$(call _ms_check_target,$(_ms.$u.CXX))
 endif
 ifneq ($(_ms.$u.static),)
 $(call _ms_tool,$(_ms.$u.AR))

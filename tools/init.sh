@@ -157,7 +157,7 @@ write_ignore
 if [ "$create" = yes ]; then
     (set -C
     {
-        printf 'PROJECT := %s\n\n' "$name"
+        printf 'PROJECT := %s\nTARGETS := native\n\n' "$name"
         printf 'ifeq ($(wildcard %s/makeshift.mk),)\n' "$link"
         cat <<'MAKE'
 _makeshift_resolver := $(if $(wildcard .makeshift-bootstrap/deps.sh),sh .makeshift-bootstrap/deps.sh,makeshift deps)
