@@ -195,8 +195,10 @@ links in `build/deps/links.state`. An existing link to the same installation can
 ownership. Conflicting files and links stop initialisation.
 
 The command keeps existing makefiles and appends missing rules for `/dep/`, `/build/`, `/src/bld/`,
-`/packages/*/src/bld/` and `/.deps.local` to `.gitignore`. A custom dependency directory replaces `dep` in the
-generated paths. You can rerun `makeshift init` with the generated manifest to restore the link. Additional
+`/packages/*/src/bld/`, `/.deps.local`, `.fdsync/` and `.fdsync-init-*/` to `.gitignore`.
+The FDSync rules cover workspace and temporary initialisation directories at any depth.
+You can still commit `.fdsyncignore` to share synchronisation rules.
+A custom dependency directory replaces `dep` in the generated paths. You can rerun `makeshift init` with the generated manifest to restore the link. Additional
 dependency declarations are preserved. Initialisation stops if the manifest is invalid or its Makeshift2 entry
 conflicts with the installation.
 

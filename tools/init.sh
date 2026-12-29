@@ -45,7 +45,8 @@ manifest() {
 }
 
 write_ignore() {
-    for pattern in "/$destination/" /build/ /src/bld/ '/packages/*/src/bld/' /.deps.local; do
+    for pattern in "/$destination/" /build/ /src/bld/ '/packages/*/src/bld/' /.deps.local \
+        .fdsync/ '.fdsync-init-*/'; do
         if [ -f .gitignore ] && grep -Fxq "$pattern" .gitignore; then continue; fi
         if [ "$changed" = no ] && [ -s .gitignore ] && [ -n "$(tail -c 1 .gitignore)" ]; then
             printf '\n' >> .gitignore

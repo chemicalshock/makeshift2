@@ -44,7 +44,12 @@ mkdir fracture-formats
     grep -Fxq 'makeshift2 = path:~/.makeshift/makeshift2' .deps
     [ dep/makeshift2 -ef "$MAKESHIFT_HOME/makeshift2" ]
     [ -s build/deps/links.state ]
-    printf '/dep/\n/build/\n/src/bld/\n/packages/*/src/bld/\n/.deps.local\n' | cmp - .gitignore
+    printf '/dep/\n/build/\n/src/bld/\n/packages/*/src/bld/\n/.deps.local\n.fdsync/\n.fdsync-init-*/\n' | cmp - .gitignore
+    git init -q
+    mkdir -p .fdsync nested/.fdsync nested/.fdsync-init-test
+    touch .fdsync/state.db nested/.fdsync/workspace.id nested/.fdsync-init-test/state.db .fdsyncignore
+    git ls-files --others --exclude-per-directory=.gitignore -- .fdsync nested .fdsyncignore > "$tmp/visible"
+    printf '.fdsyncignore\n' | cmp - "$tmp/visible"
     printf 'probe: ; @echo $(PROJECT)\n' > "$tmp/probe.mk"
     [ "$(make -s -f makefile -f "$tmp/probe.mk" probe)" = fracture-formats ]
     cksum .deps .gitignore makefile build/deps/links.state > "$tmp/before"
@@ -59,7 +64,7 @@ mkdir existing
     printf '/dep/\nkeep' > .gitignore
     makeshift init --yes
     [ "$(cat Makefile)" = keep ]
-    printf '/dep/\nkeep\n/build/\n/src/bld/\n/packages/*/src/bld/\n/.deps.local\n' | cmp - .gitignore
+    printf '/dep/\nkeep\n/build/\n/src/bld/\n/packages/*/src/bld/\n/.deps.local\n.fdsync/\n.fdsync-init-*/\n' | cmp - .gitignore
     echo custom >> .deps
     expect_failure --yes
     grep -Fxq custom .deps
